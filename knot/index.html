@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knot · approximate.work</title>
+<meta name="description" content="The fastest way into Apple Reminders. Press a shortcut, type one line, and it lands in the right list with the date, time and priority set. For Mac and iPhone.">
+<meta name="theme-color" content="#FBF6F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141110" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="../icons/knot.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+</head>
+<body>
+<style>
+/* Knot's own look: warm paper, one red string, rounded type (the app's "knot." wordmark).
+   Light first, like the icon; dark for people whose system asks for it.
+   Layout: hero with a live demo of the Mac panel, examples of what you can type,
+   Mac + iPhone, three facts, a closing line. One small script drives the demo. */
+:root {
+  --bg: #FBF6F1; --surface: #FFFFFF; --raise: #F3ECE5;
+  --fg: #1E1A18; --muted: #6F6660; --faint: #A39A93;
+  --line: rgb(60 35 20 / 0.10); --chip: rgb(60 35 20 / 0.06);
+  --red: #E5443F; --red-ink: #fff;
+  --date: #0A7AFF; --prio: #F08A00;
+  --shadow: 0 1px 2px rgb(60 30 15 / .05), 0 18px 40px -18px rgb(60 30 15 / .22);
+  --display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+  --body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --w: 1080px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141110; --surface: #1D1917; --raise: #26211E;
+    --fg: #F4EEE9; --muted: #A69C95; --faint: #6F6660;
+    --line: rgb(255 235 220 / 0.09); --chip: rgb(255 235 220 / 0.07);
+    --red: #F2605A; --date: #4DA3FF; --prio: #FFA733;
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 24px 48px -20px rgb(0 0 0 / .6);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 400 16px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+/* one soft red light behind the hero */
+body::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 760px; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 60% at 72% 8%, color-mix(in srgb, var(--red) 11%, transparent), transparent 70%);
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; border-radius: 8px; }
+.wrap { max-width: var(--w); margin: 0 auto; }
+
+/* ---------- type ---------- */
+h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(46px, 7.4vw, 92px); line-height: .98; }
+h1 em, h2 em { font-style: normal; color: var(--red); }
+h2 { font-size: clamp(34px, 4.6vw, 54px); line-height: 1.02; }
+h3 { font-size: 26px; line-height: 1.1; letter-spacing: -0.015em; }
+p { margin: 0; max-width: 58ch; }
+.lede { font-size: 19px; color: var(--muted); line-height: 1.55; }
+.wordmark { font: 800 22px/1 var(--display); letter-spacing: -0.02em; }
+.wordmark i { font-style: normal; color: var(--red); }
+
+/* ---------- nav and buttons ---------- */
+nav { display: flex; align-items: center; justify-content: space-between; padding-block: 22px; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 7px; display: block; box-shadow: 0 0 0 1px var(--line); }
+.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 600 15px/1 var(--body); padding: 13px 19px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); transition: transform .15s ease, background .15s, filter .15s; white-space: nowrap; }
+.btn:hover { background: var(--raise); }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--red); color: var(--red-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.05); }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.meta { font-size: 14px; color: var(--muted); word-spacing: 2px; }
+
+/* ---------- the string ----------
+   Drawn from one <symbol>. Styles can't reach inside <use>, so each copy is tuned with
+   inherited variables: colour, width, and how much of it is drawn (--s-off: 1 = none, 0 = all). */
+@property --s-off { syntax: '<number>'; inherits: true; initial-value: 0; }
+.string { fill: none; stroke: var(--s-color, var(--red)); stroke-width: var(--s-w, 6); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: var(--s-off); }
+.tie { animation: tie 1.6s cubic-bezier(.6,.05,.25,1) .2s both; }
+@keyframes tie { from { --s-off: 1; } to { --s-off: 0; } }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; padding-block: 40px 104px; }
+.hero-copy { display: grid; gap: 26px; min-width: 0; }
+.hero-copy .mark { width: 86px; height: 60px; margin-bottom: -6px; }
+.hero-copy .mark { --s-w: 6; }
+
+/* The Mac panel, drawn like the app: glass card, badge, coloured words, chips, footer. */
+.desk { min-width: 0; display: grid; gap: 18px; justify-items: center; }
+.keys { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+.kbd { min-width: 34px; height: 34px; padding: 0 9px; display: grid; place-items: center; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line); font: 600 15px/1 -apple-system, system-ui, sans-serif; color: var(--fg); }
+.kbd.hit { animation: press .5s ease; }
+@keyframes press { 30% { transform: translateY(2px); box-shadow: 0 0 0 var(--line); background: var(--raise); } }
+.panel { --tint: #A2845E; width: 100%; max-width: 520px; border-radius: 22px; overflow: hidden; position: relative;
+  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--tint) 18%, transparent), transparent 60%), color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line); box-shadow: var(--shadow), 0 40px 80px -40px color-mix(in srgb, var(--tint) 45%, transparent);
+  font-family: -apple-system, system-ui, sans-serif; transition: --tint .3s; }
+.panel .row { display: flex; align-items: center; gap: 14px; padding: 20px 20px 12px; }
+.badge { width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--tint); display: grid; place-items: center; position: relative; transition: background .35s; }
+.badge .plus { color: #fff; font: 600 19px/1 -apple-system, system-ui, sans-serif; transition: opacity .2s, transform .2s; }
+.badge svg { position: absolute; width: 22px; height: 15px; }
+.badge svg { --s-color: #fff; --s-w: 10; --s-off: 1; }
+.panel.added .badge .plus { opacity: 0; transform: scale(.4); }
+.panel.added .badge svg { transition: --s-off .55s ease-out; --s-off: 0; }
+.field { font-size: 22px; line-height: 1.3; min-height: 1.3em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.field .ph { color: var(--faint); }
+.field .t-date { color: var(--date); }
+.field .t-list { color: var(--tint); }
+.field .t-prio { color: var(--prio); }
+.field .t-note { color: var(--muted); }
+.caret { display: inline-block; width: 2px; height: 1.05em; background: var(--date); vertical-align: -0.18em; margin-left: 1px; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.chips { display: flex; gap: 8px; padding: 0 20px 16px 64px; flex-wrap: wrap; min-height: 46px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font: 500 13px/1 -apple-system, system-ui, sans-serif; background: var(--chip); color: var(--muted); white-space: nowrap; transition: background .2s, color .2s; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); }
+.chip.on { background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--fg); }
+.chip.pop { animation: pop .3s ease; }
+@keyframes pop { 40% { transform: scale(1.08); } }
+.chip b { color: var(--c); font-weight: 900; letter-spacing: -1px; }
+.panel .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--line); background: var(--chip); font-size: 12px; color: var(--faint); min-height: 40px; }
+.panel .foot .msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel .foot .msg em { font-style: normal; color: var(--muted); font-weight: 600; }
+.panel .foot .hints { display: flex; gap: 12px; white-space: nowrap; }
+.panel .foot kbd { font: 600 10px/1 -apple-system, system-ui, sans-serif; padding: 2px 5px; border-radius: 4px; background: var(--chip); color: var(--muted); margin-right: 4px; }
+
+/* ---------- sections ---------- */
+section { padding-block: 96px; border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 16px; margin-bottom: 44px; }
+.sec-head p { color: var(--muted); font-size: 18px; }
+
+/* what you can type */
+.examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ex { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 12px; min-width: 0; }
+.ex .line { font: 500 17px/1.35 -apple-system, system-ui, sans-serif; }
+.ex .line .d { color: var(--date); } .ex .line .l { color: var(--c); } .ex .line .p { color: var(--prio); } .ex .line .n { color: var(--muted); }
+.ex .out { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ex .out .arrow { color: var(--faint); font-size: 13px; margin-right: 2px; }
+.ex .out .chip { font-size: 12px; padding: 5px 9px; }
+.syntax { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px 26px; color: var(--muted); font-size: 15px; }
+.syntax code { font: 600 14px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--fg); background: var(--chip); padding: 4px 7px; border-radius: 6px; margin-right: 6px; }
+
+/* Mac + iPhone */
+.feature { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; padding-block: 40px; }
+.feature + .feature { border-top: 1px dashed var(--line); }
+.feature.flip .stage { order: -1; }
+.feature-copy { display: grid; gap: 16px; min-width: 0; }
+.feature-copy p { color: var(--muted); }
+.ways { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.ways li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; font-size: 15px; align-items: baseline; }
+.ways li span:first-child { color: var(--red); font-weight: 800; font-family: var(--display); }
+.stage { background: var(--raise); border-radius: 28px; padding: 40px 28px; display: flex; justify-content: center; align-items: center; min-height: 340px; min-width: 0; position: relative; overflow: hidden; }
+
+/* menu bar strip */
+.menubar { width: 100%; max-width: 440px; display: grid; gap: 14px; }
+.mb { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding: 8px 16px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--line); font: 500 13px/1 -apple-system, system-ui, sans-serif; color: var(--muted); }
+.mb .knot { width: 22px; height: 15px; --s-color: var(--fg); --s-w: 9; }
+.menu { justify-self: end; width: 250px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; font: 400 14px/1 -apple-system, system-ui, sans-serif; }
+.menu div { display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 9px; }
+.menu div span:last-child { color: var(--muted); font-size: 12px; }
+.menu .on { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+.menu .on span:last-child { color: var(--red); }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; }
+
+/* phone */
+.phone { --pz: .7; zoom: var(--pz); width: 402px; height: 640px; border-radius: 62px 62px 0 0; position: relative; overflow: hidden; flex: none; margin-bottom: -40px;
+  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%), #0d0b0a;
+  box-shadow: 0 0 0 11px #1a1715, 0 0 0 12px #3a3430; color: #f4eee9; font-family: -apple-system, system-ui, sans-serif; --tint: #34C759; transition: --tint .4s; }
+.phone .island { position: absolute; top: 11px; left: 50%; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; }
+.phone .status { height: 58px; display: flex; justify-content: space-between; align-items: center; padding: 6px 36px 0 52px; font: 600 17px/1 -apple-system, system-ui, sans-serif; }
+.phone .top { display: flex; justify-content: center; padding: 8px 0 14px; font: 800 24px/1 var(--display); letter-spacing: -0.02em; }
+.phone .top i { font-style: normal; color: #F2605A; }
+.phone .card { margin: 0 16px; border-radius: 28px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); overflow: hidden; }
+.phone .lists { display: flex; gap: 4px; padding: 12px 12px 4px; overflow: hidden; }
+.phone .lists span { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; font-size: 16px; color: rgb(244 238 233 / .55); white-space: nowrap; transition: background .3s, color .3s; }
+.phone .lists span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.phone .lists span.on { background: color-mix(in srgb, var(--c) 22%, transparent); color: #f4eee9; font-weight: 600; }
+.phone .prow { display: flex; gap: 12px; padding: 14px 18px 10px; align-items: flex-start; }
+.phone .prow .badge { width: 30px; height: 30px; background: var(--tint); }
+.phone .prow p { font-size: 21px; line-height: 1.3; }
+.phone .prow p .d { color: #4DA3FF; } .phone .prow p .l { color: var(--tint); } .phone .prow p .p { color: #FFA733; }
+.phone .pchips { display: flex; gap: 8px; padding: 0 18px 16px 60px; }
+.phone .pchips .chip { background: rgb(255 255 255 / .08); color: #f4eee9; font-size: 14px; }
+.phone .swipe { position: absolute; left: 50%; bottom: 120px; translate: -50% 0; display: flex; align-items: center; gap: 10px; color: rgb(244 238 233 / .5); font-size: 15px; }
+.phone .swipe .finger { width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .14); border: 1px solid rgb(255 255 255 / .25); animation: swipe 2.4s ease-in-out infinite; }
+@keyframes swipe { 0%, 15% { transform: translateX(40px); opacity: 0; } 25% { opacity: 1; } 60% { transform: translateX(-40px); opacity: 1; } 75%, 100% { transform: translateX(-40px); opacity: 0; } }
+
+/* ---------- trio + final ---------- */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 40px; }
+.trio div { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.big-word { font: 800 clamp(28px, 3.2vw, 36px)/1 var(--display); letter-spacing: -0.02em; }
+.trio p { color: var(--muted); font-size: 15px; max-width: 32ch; }
+.final { display: grid; gap: 28px; padding-block: 120px 96px; justify-items: start; }
+.final .mark { width: 180px; height: 125px; }
+.final .mark { --s-w: 5; }
+.final h2 { font-size: clamp(52px, 8vw, 104px); line-height: .95; }
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; color: var(--muted); font-size: 14px; }
+footer a { text-decoration: none; }
+footer a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .hero, .feature { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-block: 16px 80px; gap: 40px; }
+  .feature { gap: 28px; }
+  .feature.flip .stage { order: 0; }
+  .trio { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .lede { font-size: 17px; }
+  section { padding-block: 72px; }
+  .examples { grid-template-columns: minmax(0, 1fr); }
+  .field { font-size: 18px; }
+  .chips { padding-left: 20px; }
+  .panel .foot .hints { display: none; }
+  .stage { padding: 28px 14px; min-height: 0; border-radius: 22px; }
+  .phone { --pz: .62; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  .tie .string { stroke-dashoffset: 0; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- The Knot string: one line with a single loop; the small break is where it passes under. -->
+  <symbol id="knot" viewBox="0 0 144 100"><path class="string" pathLength="1" d="M6.0 95.8L16.6 95.8L20.0 95.8L23.4 95.6L26.8 95.3L30.2 94.8L33.5 94.2L36.8 93.5L40.1 92.6L43.3 91.7L46.5 90.6L49.6 89.4L52.6 88.0L55.6 86.6L58.5 85.1L61.3 83.4L64.0 81.7L66.6 79.9M76.9 70.8L76.9 70.8L78.9 68.6L80.7 66.3L82.5 64.0L84.1 61.7L85.6 59.4L86.9 57.0L88.2 54.6L89.3 52.2L90.3 49.7L91.1 47.3L91.8 44.9L92.4 42.5L92.9 40.1L93.3 37.8L93.5 35.4L93.6 33.2L93.6 30.9L93.4 28.8L93.2 26.6L92.8 24.6L92.4 22.6L91.8 20.7L91.1 18.9L90.4 17.1L89.5 15.5L88.6 13.9L87.6 12.5L86.5 11.2L85.3 9.9L84.1 8.8L82.8 7.8L81.5 6.9L80.1 6.1L78.7 5.5L77.3 5.0L75.8 4.6L74.4 4.3L72.9 4.2L71.4 4.2L69.9 4.3L68.4 4.5L67.0 4.9L65.5 5.4L64.1 6.0L62.7 6.8L61.4 7.6L60.1 8.6L58.9 9.7L57.7 10.9L56.6 12.2L55.6 13.7L54.7 15.2L53.8 16.8L53.0 18.5L52.3 20.4L51.7 22.2L51.3 24.2L50.9 26.3L50.6 28.4L50.5 30.5L50.4 32.7L50.5 35.0L50.7 37.3L51.0 39.7L51.5 42.0L52.0 44.4L52.7 46.9L53.6 49.3L54.5 51.7L55.6 54.1L56.8 56.5L58.2 58.9L59.6 61.3L61.2 63.6L63.0 65.9L64.8 68.2L66.7 70.4L68.8 72.5L71.0 74.6L73.3 76.6L75.7 78.5L78.2 80.4L80.7 82.2L83.4 83.8L86.2 85.4L89.0 86.9L92.0 88.3L94.9 89.6L98.0 90.8L101.1 91.8L104.3 92.7L107.5 93.6L110.8 94.3L114.0 94.8L117.4 95.3L120.7 95.6L124.0 95.8L127.4 95.8L138.0 95.8"/></symbol>
+</svg>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#top" aria-label="Knot"><img src="../icons/knot.svg" alt="" width="30" height="30"><span class="wordmark">knot<i>.</i></span></a>
+    <a class="btn" href="mailto:hi@dimitrios.im?subject=Knot%20beta">Ask for the beta</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="hero-copy">
+      <svg class="mark tie" aria-hidden="true"><use href="#knot"/></svg>
+      <h1>Tie a string around your <em>finger.</em></h1>
+      <p class="lede">Knot is the fastest way into Apple Reminders. Press a shortcut, type one line, and it lands in the right list with the date, time and priority already set.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="mailto:hi@dimitrios.im?subject=Knot%20beta">Ask for the beta</a>
+        <a class="btn" href="#type">See what you can type</a>
+      </div>
+      <p class="meta">Mac &amp; iPhone · Saves to Apple Reminders · No account</p>
+    </div>
+
+    <div class="desk" aria-label="A demo of the Knot panel on a Mac: a reminder is typed in one line, the date, list and priority are picked out as you type, and it's saved to the list.">
+      <div class="keys" aria-hidden="true"><span class="kbd" id="k1">⌥</span><span class="kbd" id="k2">⌘</span><span class="kbd" id="k3">R</span><span>&nbsp;from any app</span></div>
+      <div class="panel" id="panel" aria-hidden="true">
+        <div class="row">
+          <div class="badge"><span class="plus">+</span><svg><use href="#knot"/></svg></div>
+          <div class="field" id="field"><span class="ph">Don’t forget to…</span></div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="foot">
+          <span class="msg" id="msg">tomorrow 5pm · #list · !! · // note</span>
+          <span class="hints"><span><kbd>↑↓</kbd>List</span><span><kbd>↩</kbd>Add</span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="type" aria-labelledby="type-h">
+    <div class="sec-head">
+      <h2 id="type-h">Just type it.</h2>
+      <p>Write it the way you'd say it. Knot picks out the when, the where and how much it matters, and colours them as you type so you can see what it understood.</p>
+    </div>
+    <div class="examples">
+      <div class="ex" style="--c:#AF52DE"><div class="line">call mom <span class="d">tomorrow at 5pm</span> <span class="l">#family</span> <span class="p">!!</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#AF52DE"><span class="dot"></span>Family</span><span class="chip on" style="--c:var(--date)">Tomorrow, 17:00</span><span class="chip on" style="--c:var(--prio)"><b>!!</b> Medium</span></div></div>
+      <div class="ex" style="--c:#34C759"><div class="line">oat milk and bread <span class="l">#groc</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#34C759"><span class="dot"></span>Groceries</span></div></div>
+      <div class="ex" style="--c:#0A7AFF"><div class="line">send the deck <span class="d">fri 10am</span> <span class="l">#work</span> <span class="p">!!!</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#0A7AFF"><span class="dot"></span>Work</span><span class="chip on" style="--c:var(--date)">Friday, 10:00</span><span class="chip on" style="--c:#E5443F"><b>!!!</b> High</span></div></div>
+      <div class="ex" style="--c:#A2845E"><div class="line">stretch <span class="d">in 20 minutes</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#A2845E"><span class="dot"></span>Inbox</span><span class="chip on" style="--c:var(--date)">Today, 15:10</span></div></div>
+      <div class="ex" style="--c:#FF9500"><div class="line">pay rent <span class="d">next week</span> <span class="l">#home</span> <span class="n">// transfer from the joint account</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#FF9500"><span class="dot"></span>Home</span><span class="chip on" style="--c:var(--date)">Monday</span><span class="chip">+ note</span></div></div>
+      <div class="ex" style="--c:#A2845E"><div class="line">water the plants <span class="d">tonight</span></div>
+        <div class="out"><span class="arrow">→</span><span class="chip on" style="--c:#A2845E"><span class="dot"></span>Inbox</span><span class="chip on" style="--c:var(--date)">Tonight, 20:00</span></div></div>
+    </div>
+    <div class="syntax">
+      <span><code>tomorrow</code><code>fri</code><code>dec 24</code>dates</span>
+      <span><code>at 5</code><code>in 2 hours</code>times, with an alert</span>
+      <span><code>#groc</code>list, even half-typed</span>
+      <span><code>!</code><code>!!</code><code>!!!</code>priority</span>
+      <span><code>//</code>notes</span>
+    </div>
+  </section>
+
+  <section id="where" aria-labelledby="where-h">
+    <div class="sec-head"><h2 id="where-h">On your Mac. In your pocket.</h2></div>
+
+    <div class="feature">
+      <div class="feature-copy">
+        <h3>One shortcut, from anywhere.</h3>
+        <p>Knot lives in the menu bar. Press <b>⌥⌘R</b> (or any shortcut you like) and a small panel drops in over whatever you're doing. Type, hit return, and you're back where you were.</p>
+        <ul class="ways">
+          <li><span>↩</span><span>Add it and close. <b>⌘↩</b> adds it and keeps the panel open for the next one.</span></li>
+          <li><span>↑↓</span><span>Switch lists without leaving the keyboard.</span></li>
+          <li><span>⇧⌘Z</span><span>Changed your mind? Undo the last one.</span></li>
+        </ul>
+      </div>
+      <div class="stage" role="img" aria-label="The Knot string icon in the Mac menu bar, with its menu open.">
+        <div class="menubar">
+          <div class="mb"><span>Wi-Fi</span><svg class="knot"><use href="#knot"/></svg><span>Tue 14:30</span></div>
+          <div class="menu" aria-hidden="true">
+            <div class="on"><span>New Reminder…</span><span>⌥⌘R</span></div>
+            <div><span>Undo “call mom”</span><span></span></div>
+            <hr>
+            <div><span>Open Reminders</span><span></span></div>
+            <div><span>Settings…</span><span>⌘,</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy">
+        <h3>Swipe between lists.</h3>
+        <p>On iPhone, Knot opens with the keyboard already up. Swipe sideways anywhere to move to the next list, and the screen takes on its colour.</p>
+        <ul class="ways">
+          <li><span>◉</span><span><b>Action button or Back Tap.</b> Set it to Quick Add and you're typing in a second.</span></li>
+          <li><span>⌁</span><span><b>Shortcuts and Siri.</b> “Add Reminder” saves one without even opening the app.</span></li>
+        </ul>
+      </div>
+      <div class="stage" style="align-items:flex-end; padding-bottom:0" role="img" aria-label="Knot on an iPhone: a list strip with Groceries selected, and a reminder typed with its list and date picked out.">
+        <div class="phone" id="phone">
+          <div class="island"></div>
+          <div class="status"><span>9:41</span><span></span></div>
+          <div class="top">knot<i>.</i></div>
+          <div class="card">
+            <div class="lists" id="plists">
+              <span style="--c:#A2845E">Inbox</span><span class="on" style="--c:#34C759">Groceries</span><span style="--c:#0A7AFF">Work</span><span style="--c:#AF52DE">Family</span>
+            </div>
+            <div class="prow"><div class="badge"><span class="plus">+</span></div><p>oat milk <span class="d">tomorrow</span></p></div>
+            <div class="pchips"><span class="chip">Tomorrow</span><span class="chip">!</span></div>
+          </div>
+          <div class="swipe" aria-hidden="true"><span class="finger"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why" aria-labelledby="why-h">
+    <h2 id="why-h">Quick, and out of the way.</h2>
+    <div class="trio">
+      <div><span class="big-word">Instant</span><p>The panel is ready before your fingers leave the keys. Reading what you type takes a fraction of a millisecond.</p></div>
+      <div><span class="big-word">Your Reminders</span><p>Everything goes straight into Apple Reminders and syncs through your iCloud. No account, no server, nothing new to check.</p></div>
+      <div><span class="big-word">Featherweight</span><p>Under 2&nbsp;MB to download and about 18&nbsp;MB of memory while it waits in the menu bar. No background work, no server.</p></div>
+    </div>
+  </section>
+
+  <section class="final">
+    <svg class="mark tie" aria-hidden="true"><use href="#knot"/></svg>
+    <h2>Don’t forget.<br><em>Knot it.</em></h2>
+    <p class="lede">Knot is in a small private beta for Mac and iPhone.</p>
+    <div class="cta-row">
+      <a class="btn primary" href="mailto:hi@dimitrios.im?subject=Knot%20beta">Ask for the beta</a>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://approximate.work/">← approximate.work</a>
+    <a href="mailto:hi@dimitrios.im?subject=Knot">hi@dimitrios.im</a>
+  </footer>
+</div>
+
+<script>
+// Demo: type a reminder into the panel, colour the parts Knot understands, then "tie" it.
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const panel = document.getElementById('panel'), field = document.getElementById('field');
+  const chipsEl = document.getElementById('chips'), msg = document.getElementById('msg');
+  const keys = ['k1', 'k2', 'k3'].map(id => document.getElementById(id));
+  const INBOX = { name: 'Inbox', c: '#A2845E' };
+  // each demo: segments of [text, kind] and the chips each kind produces
+  const demos = [
+    { parts: [['call mom ', ''], ['tomorrow at 5pm', 'date'], [' ', ''], ['#family', 'list'], [' ', ''], ['!!', 'prio']],
+      list: { name: 'Family', c: '#AF52DE' }, date: 'Tomorrow, 17:00', prio: ['!!', 'Medium'], title: 'call mom' },
+    { parts: [['oat milk ', ''], ['#groc', 'list'], [' ', ''], ['tonight', 'date']],
+      list: { name: 'Groceries', c: '#34C759' }, date: 'Tonight, 20:00', title: 'oat milk' },
+    { parts: [['send the deck ', ''], ['fri 10am', 'date'], [' ', ''], ['#work', 'list'], [' ', ''], ['!!!', 'prio']],
+      list: { name: 'Work', c: '#0A7AFF' }, date: 'Friday, 10:00', prio: ['!!!', 'High'], title: 'send the deck' },
+  ];
+  const cls = { date: 't-date', list: 't-list', prio: 't-prio' };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  function chips(state) {
+    const l = state.list || INBOX;
+    let h = `<span class="chip on" style="--c:${l.c}"><span class="dot"></span>${l.name}</span>`;
+    h += state.date ? `<span class="chip on${state.pop === 'date' ? ' pop' : ''}" style="--c:var(--date)">${state.date}</span>` : `<span class="chip">Date</span>`;
+    h += state.prio ? `<span class="chip on${state.pop === 'prio' ? ' pop' : ''}" style="--c:var(--prio)"><b>${state.prio[0]}</b> ${state.prio[1]}</span>` : `<span class="chip">!</span>`;
+    chipsEl.innerHTML = h;
+  }
+  function setTint(c) { panel.style.setProperty('--tint', c); }
+
+  function showFinal(d) {
+    field.innerHTML = d.parts.map(([t, k]) => k ? `<span class="${cls[k]}">${esc(t)}</span>` : esc(t)).join('');
+    setTint(d.list.c); chips({ list: d.list, date: d.date, prio: d.prio });
+    msg.innerHTML = `Saves as <em>${d.title}</em>`;
+  }
+
+  async function run() {
+    if (reduce) { showFinal(demos[0]); return; }
+    for (let i = 0; ; i = (i + 1) % demos.length) {
+      const d = demos[i];
+      keys.forEach(k => { k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); });
+      panel.classList.remove('added'); setTint(INBOX.c); chips({});
+      field.innerHTML = '<span class="caret"></span>'; msg.textContent = 'tomorrow 5pm · #list · !! · // note';
+      await wait(700);
+      let html = '', state = {};
+      for (const [text, kind] of d.parts) {
+        for (let n = 1; n <= text.length; n++) {
+          const piece = kind ? `<span class="${cls[kind]}">${esc(text.slice(0, n))}</span>` : esc(text.slice(0, n));
+          field.innerHTML = html + piece + '<span class="caret"></span>';
+          await wait(38 + Math.random() * 45);
+        }
+        html += kind ? `<span class="${cls[kind]}">${esc(text)}</span>` : esc(text);
+        if (kind === 'list') { state.list = d.list; setTint(d.list.c); state.pop = ''; }
+        if (kind === 'date') { state.date = d.date; state.pop = 'date'; }
+        if (kind === 'prio') { state.prio = d.prio; state.pop = 'prio'; }
+        if (kind) { chips(state); msg.innerHTML = `Saves as <em>${d.title}</em>`; }
+      }
+      await wait(900);
+      panel.classList.add('added');
+      field.innerHTML = '<span class="ph">Don’t forget to…</span>';
+      chips({ list: d.list });
+      msg.innerHTML = `Tied to <em>${d.list.name}</em> · ${d.date}`;
+      await wait(2600);
+    }
+  }
+  run();
+
+  // phone: cycle the selected list as if swiped
+  const pl = [...document.querySelectorAll('#plists span')], phone = document.getElementById('phone');
+  if (!reduce) {
+    let idx = 1;
+    setInterval(() => {
+      pl[idx].classList.remove('on');
+      idx = (idx + 1) % pl.length;
+      pl[idx].classList.add('on');
+      phone.style.setProperty('--tint', pl[idx].style.getPropertyValue('--c'));
+    }, 2400);
+  }
+})();
+</script>
+</body>
+</html>
