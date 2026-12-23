@@ -239,9 +239,9 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
 .hero { padding-block: 32px 80px; }
 .hero h1 { font-size: clamp(48px, 8vw, 104px); }
 .hero-copy { gap: 24px; }
-.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
 .gallery figure { margin: 0; display: grid; gap: 14px; min-width: 0; }
-.gallery .stage { --z: .74; padding: 28px 12px; aspect-ratio: 1 / 1.05; align-items: center; align-content: center; max-width: 100%; }
+.gallery .stage { --z: 1; padding: 40px 12px; align-items: center; align-content: center; max-width: 100%; }
 .gallery figcaption { display: grid; gap: 2px; padding-left: 4px; }
 .gallery figcaption b { font: 600 17px/1.3 var(--body); }
 .gallery figcaption span { font-size: 14px; color: var(--muted); }
@@ -251,14 +251,14 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
 .trio .small { max-width: 30ch; }
 .big-word { font: 600 clamp(28px, 3.4vw, 40px)/1 var(--display); font-variation-settings: "wdth" 78, "opsz" 72; letter-spacing: -0.02em; }
 .final { padding-block: 112px 88px; }
-@media (max-width: 1060px) { .gallery .stage { --z: .6; } .looks .stage { --z: .66; } }
+@media (max-width: 1060px) { .gallery .stage { --z: .9; } .looks .stage { --z: .66; } }
 @media (max-width: 900px) { .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .looks .stage { --z: .74; } }
 @media (max-width: 680px) { .looks { grid-template-columns: minmax(0, 1fr); max-width: 420px; margin: 0 auto; } .looks .stage { --z: .86; } }
 @media (max-width: 420px) { .looks .stage { --z: .78; } }
 @media (max-width: 370px) { .looks .stage { --z: .7; } }
 @media (max-width: 900px) {
   .gallery { grid-template-columns: minmax(0, 1fr); max-width: 420px; margin: 0 auto; }
-  .gallery .stage { --z: .8; aspect-ratio: auto; }
+  .gallery .stage { --z: .8; padding-block: 28px; }
   .trio { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 }
 @media (max-width: 640px) { .gallery .stage { --z: .7; } }
@@ -337,13 +337,14 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
   </section>
 
   <section id="widgets">
-    <h2 class="sec-title">Three widgets.</h2>
+    <h2 class="sec-title">Four widgets.</h2>
     <div class="gallery">
       <figure><div class="stage"><div data-w="calendar" data-size="large" data-theme-w="midnight"></div></div><figcaption><b>Calendar</b><span>The week ahead, packed in</span></figcaption></figure>
       <figure><div class="stage"><div data-w="reminders" data-size="large" data-theme-w="graphite"></div></div><figcaption><b>Reminders</b><span>Check things off from the widget</span></figcaption></figure>
+      <figure><div class="stage"><div data-w="both" data-size="large" data-theme-w="forest"></div></div><figcaption><b>Calendar &amp; Reminders</b><span>Events and to-dos in one place</span></figcaption></figure>
       <figure><div class="stage"><div data-w="month" data-size="large" data-theme-w="midnight"></div></div><figcaption><b>Month</b><span>The month, plus what’s next</span></figcaption></figure>
     </div>
-    <p class="sizes-note">Calendar and Reminders come in small, medium and large. Month fills a large or 4×6 slot, and Reminders also fits on the Lock Screen.</p>
+    <p class="sizes-note">Calendar and Reminders each come in small, medium and large. The two combined come in medium and large. Month fills a large or 4×6 slot, and Reminders also fits on the Lock Screen.</p>
   </section>
 
   <section id="quotes">
@@ -370,7 +371,7 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
       <p class="lede">Dense looks good as it comes. If you want, change how it looks, reads and fills the space. Calendar and Reminders each keep their own look.</p>
     </div>
     <div class="looks">
-      <figure><div class="stage"><div data-w="calendar" data-size="medium" data-theme-w="frost" data-marker="block"></div></div><figcaption><b>Color</b><span>Six themes, and four ways to show each calendar’s color.</span><span class="set">Theme: Frost · Color Style: Block</span></figcaption></figure>
+      <figure><div class="stage"><div data-w="calendar" data-size="medium" data-theme-w="frost" data-marker="block"></div></div><figcaption><b>Color</b><span>Nine themes, and four ways to show each calendar’s color.</span><span class="set">Theme: Frost · Color Style: Block</span></figcaption></figure>
       <figure><div class="stage"><div data-w="calendar" data-size="medium" data-theme-w="midnight" data-font="rounded" data-size-pt="13"></div></div><figcaption><b>Text</b><span>Four fonts, any size. Smaller and condensed fit more.</span><span class="set">Font: Rounded · Text Size: 13 pt</span></figcaption></figure>
       <figure><div class="stage"><div data-w="calendar" data-size="medium" data-theme-w="midnight" data-columns="todayLater" data-earlier="1"></div></div><figcaption><b>Layout</b><span>Fill both columns, keep today on its own, or use one.</span><span class="set">Columns: Today | Later · Earlier Events Today</span></figcaption></figure>
     </div>
@@ -461,8 +462,11 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
     auto: { name: "Auto", dark: ["#1c1c1f", "#131315"], light: ["#ffffff", "#f5f5f7"] },
     paper: { name: "Paper", dark: ["#23211d", "#191815"], light: ["#fcfaf5", "#f2ede3"] },
     frost: { name: "Frost", scheme: "light", light: ["#f2f5f9", "#e2e7ee"] },
+    sage: { name: "Sage", scheme: "light", light: ["#e1edd9", "#cbddc0"] },
+    rose: { name: "Rose", scheme: "light", light: ["#fde7ec", "#f8d0da"] },
     graphite: { name: "Graphite", scheme: "dark", dark: ["#323237", "#232327"] },
     midnight: { name: "Midnight", scheme: "dark", dark: ["#1b2239", "#0e1324"] },
+    forest: { name: "Forest", scheme: "dark", dark: ["#1e2f28", "#111e19"] },
     black: { name: "Black", scheme: "dark", dark: ["#000000", "#000000"] },
   };
   const ACCENTS = { red: ["#eb332b", "#ff6159"], orange: ["#ed7300", "#ff9e40"], blue: ["#006bf2", "#66a6ff"], purple: ["#8040d9", "#bf8cff"], mono: null };
@@ -722,6 +726,19 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
     return n;
   }
 
+  // ---------- Dense Calendar & Reminders, Large (CalendarRemindersView.swift) ----------
+  function renderBoth(st, size) {
+    const { n, w, h } = frame(st, size);
+    n.setAttribute("role", "group");
+    n.setAttribute("aria-label", "Dense Calendar & Reminders widget: upcoming events with the Today reminders list underneath");
+    const aH = h * 0.56, rH = h - aH;
+    const a = el("div", `position:absolute;left:0;right:0;top:0;height:${aH}px`), r = el("div", `position:absolute;left:0;right:0;top:${aH}px;height:${rH}px`);
+    n.append(a, r);
+    agendaInto(a, { ...st, columns: "one" }, w, aH, 12);
+    remindersInto(r, st, w, rH, 8);
+    return n;
+  }
+
   // ---------- mount ----------
   const base = { theme: "midnight", font: "system", weight: "regular", condensed: false, fontSize: 12, lineSpacing: 1, accent: "red", marker: "bar", columns: "fill", earlier: false };
 
@@ -729,6 +746,7 @@ footer a:hover { color: var(--fg); text-decoration: underline; text-underline-of
     const st = styleFor(opts);
     if (kind === "reminders") return renderReminders(st, size, list);
     if (kind === "month") return renderMonth(st, size);
+    if (kind === "both") return renderBoth(st, size);
     return renderCalendar(st, size, 0);
   }
   function renderStatic() {
